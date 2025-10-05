@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KARINA POST DROP</title>
+  <meta name="description" content="Upload a CSV with text, tagline, hashtags. Fans pick how many posts they want, then Tweet or copy. No repeats, no AI."/>
+  <style>
+    :root{
+      --blue:#3b82f6;          /* primary */
+      --blue-2:#60a5fa;        /* gradient stop */
+      --silver:#c9d2e3;        /* accents */
+      --silver-2:#e5eaf3;      /* light */
+      --ink:#0b1220;           /* background */
+      --card:#0f1a2e;          /* card bg */
+      --white:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(1200px 600px at 10% -10%, rgba(59,130,246,.25), transparent),linear-gradient(180deg,#0b1220 0%, #0b1220 45%, #0d1426 100%);color:var(--white)}
+    header{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.55);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,210,227,.12)}
+    .wrap{max-width:1100px;margin:0 auto;padding:18px}
+    h1{margin:0;font-size:22px;letter-spacing:.15em}
+    .tagline{margin-top:6px;color:var(--silver);font-size:13px}
+    .grid{display:grid;gap:18px}
+    @media(min-width:980px){.grid{grid-template-columns: 420px 1fr}}
+
+    .card{background:linear-gradient(180deg, #101b33, #0f1a2e);border:1px solid rgba(201,210,227,.18);border-radius:18px;padding:18px;box-shadow:0 10px 40px rgba(59,130,246,.10)}
+
+    /* left column */
+    .controls{display:flex;flex-direction:column;gap:14px}
+    .muted{color:var(--silver)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{appearance:none;border:1px solid rgba(201,210,227,.25);background:#0d172b;color:var(--white);padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:700}
+    .btn:hover{filter:brightness(1.08)}
+    .btn.brand{border:none;background:linear-gradient(90deg,var(--blue),var(--blue-2));box-shadow:0 6px 30px rgba(59,130,246,.35)}
+    .pill{display:inline-flex;gap:8px;align-items:center;background:#0c1529;border:1px solid rgba(201,210,227,.16);border-radius:999px;padding:6px 10px;color:var(--silver)}
+    .small{font-size:12px}
+    .count{font-size:12px;color:var(--silver)}
+    input[type="number"],input[type="text"],input[type="file"],select{width:100%;background:#0a1426;border:1px solid rgba(201,210,227,.25);color:#eaf2ff;padding:10px;border-radius:12px}
+
+    /* right column */
+    .rightSide{display:grid;grid-template-rows:auto 1fr;gap:12px}
+    .topBar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .list{display:grid;gap:12px;max-height:68vh;overflow:auto}
+    .item{background:#0a162a;border:1px solid rgba(201,210,227,.18);border-radius:14px;padding:14px}
+    .item h3{margin:0 0 6px 0;font-size:18px}
+    .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+    .tag{background:#0d2239;border:1px solid rgba(201,210,227,.16);color:var(--silver-2);border-radius:999px;padding:4px 8px;font-size:12px}
+    .tweetRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+    .imgWrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(201,210,227,.18);box-shadow:0 8px 40px rgba(59,130,246,.18)}
+    .img{display:block;width:100%;height:260px;object-fit:cover}
+
+    .admin{background:linear-gradient(180deg,#0e1a31,#0c182d);border:1px dashed rgba(201,210,227,.25)}
+
+    footer{margin:40px 0;color:var(--silver);font-size:12px}
+    a.link{color:#9ec4ff;text-decoration:none}
+    a.link:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>KARINA POST DROP</h1>
+      <div class="tagline">Always with KARINA 💙</div>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <!-- LEFT: Controls -->
+    <section class="card controls" aria-label="Controls">
+      <div class="row" style="justify-content:space-between">
+        <div class="pill">Pool <b id="pool">0</b></div>
+        <div class="pill">Unused <b id="left">0</b></div>
+      </div>
+
+      <div>
+        <label class="small muted">How many posts?</label>
+        <input id="qty" type="number" min="1" max="1000" value="10" />
+      </div>
+
+      <div class="row">
+        <button id="btnGen" class="btn brand">⚡ Generate</button>
+        <button id="btnReset" class="btn">🔄 Reset usage</button>
+      </div>
+
+      <details id="adminPanel" class="admin" style="border-radius:12px;padding:12px;display:none">
+        <summary class="small">Admin • Upload/replace CSV</summary>
+        <div class="small" style="margin-top:8px;line-height:1.6">
+          Public users cannot see this panel. Place <code>posts.csv</code> in project root for deploy, or load a file locally for testing.
+          Required headers: <code>text,tagline,hashtags</code>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <input id="file" type="file" accept=".csv" />
+          <button id="btnLocal" class="btn">Load Local CSV</button>
+        </div>
+      </details>
+
+      <div class="imgWrap">
+        <img class="img" src="assets/karina.jpg" alt="Karina" />
+      </div>
+    </section>
+
+    <!-- RIGHT: Output list -->
+    <section class="rightSide">
+      <div class="topBar">
+        <div class="pill">Picked: <b id="pickedCount">0</b></div>
+        <div class="row" style="gap:8px">
+          <input id="q" placeholder="Filter… (keyword)" style="min-width:240px" />
+          <button class="btn" id="btnClear">Clear</button>
+        </div>
+      </div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>Blue / White / Silver • Futuristic glow • No AI • No backend • Side portrait</div>
+  </footer>
+
+  <!-- PapaParse for CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <script>
+    const $=s=>document.querySelector(s);
+    const els={pool:$('#pool'), left:$('#left'), list:$('#list'), pickedCount:$('#pickedCount'), qty:$('#qty'), q:$('#q'), adminPanel:$('#adminPanel')};
+    let rows=[];let used=new Set();let picked=[];
+    const STORE_KEY='karina_used_v2';
+    function hash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
+    function updateStats(){els.pool.textContent=rows.length;els.left.textContent=Math.max(0,rows.length-used.size);els.pickedCount.textContent=picked.length;}
+    function buildText(r){const parts=[r.text?.trim(),r.tagline?.trim(),r.hashtags?.trim()].filter(Boolean);return parts.join('\n\n');}
+    function tweet(r){if(!r)return;const full=buildText(r);let out=full;if(out.length>280){const base=[r.text?.trim(),r.tagline?.trim()].filter(Boolean).join('\n\n');const tags=(r.hashtags||'').trim();if(base){let cur='';for(const t of tags.split(/\s+/)){if(!t)continue;const candidate=(base+'\n\n'+(cur?cur+' ':'')+t).trim();if(candidate.length>280)break;cur=(cur?cur+' ':'')+t;}out=(base+(cur?'\n\n'+cur:'')).trim();}if(out.length>280)out=out.slice(0,277)+'…';}window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(out),'_blank','noopener,noreferrer');}
+    function render(){const q=els.q.value.trim().toLowerCase();els.list.innerHTML='';picked.forEach(r=>{const hay=(r.text+' '+r.tagline+' '+r.hashtags).toLowerCase();if(q&&!hay.includes(q))return;const div=document.createElement('div');div.className='item';const h3=document.createElement('h3');h3.textContent=r.text;const tg=document.createElement('div');tg.className='tags';(r.tagline?r.tagline.split(/\s+/).filter(Boolean):[]).forEach(t=>{const s=document.createElement('span');s.className='tag';s.textContent=t;tg.appendChild(s)});const tg2=document.createElement('div');tg2.className='tags';(r.hashtags?r.hashtags.split(/\s+/).filter(Boolean):[]).forEach(t=>{const s=document.createElement('span');s.className='tag';s.textContent=t;tg2.appendChild(s)});const row=document.createElement('div');row.className='tweetRow';const btnTweet=document.createElement('button');btnTweet.className='btn brand';btnTweet.textContent='Tweet';btnTweet.addEventListener('click',()=>tweet(r));const btnCopy=document.createElement('button');btnCopy.className='btn';btnCopy.textContent='Copy';btnCopy.addEventListener('click',()=>navigator.clipboard.writeText(buildText(r)));const count=document.createElement('span');count.className='count';count.textContent=`${buildText(r).length}/280`;row.append(btnTweet,btnCopy,count);div.append(h3,tg,tg2,row);els.list.appendChild(div);});}
+    function generate(){const qty=Math.max(1,Math.min(1000,parseInt(els.qty.value||'1',10)));if(rows.length===0){alert('No posts loaded yet. Ensure posts.csv exists in the project root or load a local CSV (admin only).');return}const out=[];const order=[...Array(rows.length).keys()].sort(()=>Math.random()-0.5);for(const i of order){if(out.length>=qty)break;const r=rows[i];const key=hash((r.text||'')+'|'+(r.tagline||'')+'|'+(r.hashtags||''));if(!used.has(key)){used.add(key);out.push(r);}}if(out.length===0){alert('All posts used! Click Reset usage.');return}picked=out;persist();updateStats();render();if(out.length<qty)alert(`Only ${out.length} unused posts left.`);}
+    function persist(){localStorage.setItem(STORE_KEY,JSON.stringify([...used]));}
+    function loadUsed(){try{const raw=localStorage.getItem(STORE_KEY);if(raw){used=new Set(JSON.parse(raw));}}catch(e){}}
+    function csvToRows(data){return data.map(r=>({text:(r.text||r.Text||'').toString(),tagline:(r.tagline||r.Tagline||'').toString(),hashtags:(r.hashtags||r.Hashtags||'').toString()})).filter(r=>r.text);}
+    async function loadRemoteCSV(){try{const res=await fetch('posts.csv',{cache:'no-store'});if(!res.ok)return;const text=await res.text();const parsed=Papa.parse(text,{header:true,skipEmptyLines:true});rows=csvToRows(parsed.data);updateStats();}catch(e){}}
+    function loadLocalCSV(file){
+      return new Promise((resolve,reject)=>{
+        Papa.parse(file,{header:true,skipEmptyLines:true,complete:(res)=>{rows=csvToRows(res.data);updateStats();resolve();},error:reject});
+      });
+    }
+
+    // --- Guard against escaped quotes copied into the HTML (e.g. \"10\")
+    function sanitizeControls(){
+      const qtyEl = els.qty;
+      if(qtyEl){
+        const parsed = parseInt(qtyEl.value, 10);
+        if (isNaN(parsed)) qtyEl.value = 10;
+      }
+      const filterEl = document.getElementById('q');
+      if(filterEl && /\"|\"/.test(filterEl.placeholder)){
+        filterEl.placeholder = 'Filter… (keyword)';
+      }
+    }
+    document.querySelector('#btnGen').addEventListener('click',generate);
+    document.querySelector('#btnReset').addEventListener('click',()=>{if(confirm('Reset used-status for this browser?')){used.clear();persist();updateStats();render();}});
+    document.querySelector('#btnClear').addEventListener('click',()=>{picked=[];render();els.pickedCount.textContent='0';});
+    els.q.addEventListener('input',render);
+    (function(){const p=new URLSearchParams(location.search);if(p.get('admin')==='1'){els.adminPanel.style.display='block';document.querySelector('#btnLocal').addEventListener('click',async()=>{const f=document.querySelector('#file').files?.[0];if(!f){alert('Choose a CSV first.');return;}await loadLocalCSV(f);alert('Loaded '+rows.length+' rows.');});}})();
+    loadUsed();
+    loadRemoteCSV().then(()=>{ updateStats(); sanitizeControls(); });
+  </script>
+</body>
+</html>
